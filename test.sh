@@ -7,7 +7,12 @@ id=$(podman run -d --systemd=always "$IMAGE")
 trap 'podman rm -f -t 5 "$id" >/dev/null' EXIT
 
 # "degraded" is accepted: some units cannot start in a container.
-state=$(podman exec "$id" timeout 120 systemctl is-system-running --wait || true)
+state=
+for _ in $(seq 60); do
+    state=$(podman exec "$id" timeout 60 systemctl is-system-running --wait 2>/dev/null || true)
+    [[ $state = running || $state = degraded ]] && break
+    sleep 1
+done
 echo "systemd: $state"
 [[ $state = running || $state = degraded ]]
 

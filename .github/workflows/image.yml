@@ -27,6 +27,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check that the Ubuntu image comes from Canonical
+        if: github.event_name == 'pull_request'
+        run: ./verify-base.sh
       - name: Build
         run: podman build --pull=always --no-cache -t localhost/gh-ci-runner:26.04 .
       - name: Test
