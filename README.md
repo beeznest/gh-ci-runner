@@ -1,7 +1,7 @@
 # gh-ci-runner
 
-A light Ubuntu 26.04 container image, close to the `ubuntu-26.04` runners of GitHub. Use it to run the steps of a CI job
-on your own machine, instead of waiting for a runner.
+A light Ubuntu 26.04 (LTS) container image, meant to be close to the official `ubuntu-26.04` runners of GitHub. Use it
+to simulate such a runner, to prepare/validate the steps of a CI job in a container on your own machine, instead of waiting for one.
 
 It is not a GitHub Actions runner: it does not register with GitHub, and it does not read workflow files. It is only the
 machine; your own script runs the steps in it.
@@ -9,13 +9,13 @@ machine; your own script runs the steps in it.
 ## Contents
 
 - Ubuntu 26.04 with `systemd`, so that a job can install and restart services
-- a `runner` user, with `sudo` without a password
+- a `runner` user, with `sudo to root` without a password
 - Node.js 24 with `npm` and `corepack` (run `corepack enable` to get `yarn`), and Composer 2, both from their official images
 - the PHP command line of Ubuntu
 - `git`, `curl`, `zip`, `unzip`, `xz`, `file`, and Python 3 with PyYAML
 
-GitHub preinstalls much more: browsers, database servers, cloud tools and other languages. Here, a job has to install what
-it needs. The kernel is the one of your machine.
+GitHub preinstalls much more: browsers, database servers, cloud tools and other languages (even PowerShell 🙄). Here, a job has
+to install what it needs. The kernel is the one of your machine.
 
 ## Usage
 
