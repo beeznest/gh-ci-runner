@@ -38,7 +38,8 @@ podman rm -f ci
 
 To always use the same build, use its digest: `ghcr.io/beeznest/gh-ci-runner@sha256:...`.
 
-The images are built for `amd64` only.
+Each tag holds an `amd64` and an `arm64` image, each built and tested on a machine of its own architecture. Podman picks
+the one of your machine. The `build-*` tags are intermediate: do not use them.
 
 ## Updates
 
