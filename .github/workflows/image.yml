@@ -1,0 +1,70 @@
+name: Image
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Every month, for the updates of the packages of Ubuntu.
+    - cron: "17 4 2 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  image:
+    name: image (${{ matrix.arch }})
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            os: ubuntu-26.04
+          - arch: arm64
+            os: ubuntu-26.04-arm
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write # only used on main; the token of a pull request from a fork is read-only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check that the Ubuntu image comes from Canonical
+        if: github.event_name == 'pull_request'
+        run: ./verify-base.sh
+      - name: Build
+        run: podman build --pull=always --no-cache -t localhost/gh-ci-runner:26.04 .
+      - name: Test
+        run: ./test.sh
+      - name: Upload the image of this architecture
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+          podman push localhost/gh-ci-runner:26.04 "ghcr.io/beeznest/gh-ci-runner:build-$GITHUB_RUN_ID-${{ matrix.arch }}"
+
+  publish:
+    needs: image
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Publish both architectures under the same tags
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          podman login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+          ./publish.sh ghcr.io/beeznest/gh-ci-runner "build-$GITHUB_RUN_ID" >> "$GITHUB_STEP_SUMMARY"

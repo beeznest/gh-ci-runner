@@ -9,7 +9,7 @@ machine; your own script runs the steps in it.
 ## Contents
 
 - Ubuntu 26.04 with `systemd`, so that a job can install and restart services
-- a `runner` user, with `sudo to root` without a password
+- a `runner` user, who can use `sudo` to become root without a password
 - Node.js 24 with `npm` and `corepack` (run `corepack enable` to get `yarn`), and Composer 2, both from their official images
 - the PHP command line of Ubuntu
 - `git`, `curl`, `zip`, `unzip`, `xz`, `file`, and Python 3 with PyYAML
@@ -23,7 +23,8 @@ With [Podman](https://podman.io/), which can run `systemd` in a container withou
 
 ```bash
 podman run -d --name ci --systemd=always ghcr.io/beeznest/gh-ci-runner:26.04
-podman exec ci systemctl is-system-running --wait
+# Wait for systemd ("degraded" is fine: some units cannot start in a container)
+until podman exec ci systemctl is-system-running --wait 2>/dev/null | grep -E 'running|degraded'; do sleep 1; done
 podman exec -it -u runner -w /home/runner ci bash
 podman rm -f ci
 ```
@@ -37,13 +38,23 @@ podman rm -f ci
 
 To always use the same build, use its digest: `ghcr.io/beeznest/gh-ci-runner@sha256:...`.
 
-The images are built for `amd64` only.
+Each tag holds an `amd64` and an `arm64` image, each built and tested on a machine of its own architecture. Podman picks
+the one of your machine. The `build-*` tags are intermediate: do not use them.
 
 ## Updates
 
 - Dependabot opens a pull request when the official image of Ubuntu, Node.js or Composer changes. Merging it publishes a
   new build.
 - The image is also rebuilt every month, for the updates of the packages of Ubuntu that are installed on top.
+
+## Where it comes from
+
+- Ubuntu, Node.js and Composer are Docker's official images, pinned by digest: their content cannot change without a
+  commit here.
+- `verify-base.sh` checks in each pull request that the Ubuntu image is the one that Canonical published in
+  [its own repository](https://git.launchpad.net/cloud-images/+oci/ubuntu-base). It compares digests from two separate
+  sources; it is not a signature. Nothing similar is done for Node.js and Composer.
+- The packages come from the archive of Ubuntu, whose signatures `apt` checks.
 
 ## Build it yourself
 
