@@ -9,7 +9,7 @@ machine; your own script runs the steps in it.
 ## Contents
 
 - Ubuntu 26.04 with `systemd`, so that a job can install and restart services
-- a `runner` user, with `sudo to root` without a password
+- a `runner` user, who can use `sudo` to become root without a password
 - Node.js 24 with `npm` and `corepack` (run `corepack enable` to get `yarn`), and Composer 2, both from their official images
 - the PHP command line of Ubuntu
 - `git`, `curl`, `zip`, `unzip`, `xz`, `file`, and Python 3 with PyYAML
