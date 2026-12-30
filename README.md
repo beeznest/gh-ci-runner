@@ -1,0 +1,57 @@
+# gh-ci-runner
+
+A light Ubuntu 26.04 container image, close to the `ubuntu-26.04` runners of GitHub. Use it to run the steps of a CI job
+on your own machine, instead of waiting for a runner.
+
+It is not a GitHub Actions runner: it does not register with GitHub, and it does not read workflow files. It is only the
+machine; your own script runs the steps in it.
+
+## Contents
+
+- Ubuntu 26.04 with `systemd`, so that a job can install and restart services
+- a `runner` user, with `sudo` without a password
+- Node.js 24 with `npm` and `corepack` (run `corepack enable` to get `yarn`), and Composer 2, both from their official images
+- the PHP command line of Ubuntu
+- `git`, `curl`, `zip`, `unzip`, `xz`, `file`, and Python 3 with PyYAML
+
+GitHub preinstalls much more: browsers, database servers, cloud tools and other languages. Here, a job has to install what
+it needs. The kernel is the one of your machine.
+
+## Usage
+
+With [Podman](https://podman.io/), which can run `systemd` in a container without special rights:
+
+```bash
+podman run -d --name ci --systemd=always ghcr.io/beeznest/gh-ci-runner:26.04
+podman exec ci systemctl is-system-running --wait
+podman exec -it -u runner -w /home/runner ci bash
+podman rm -f ci
+```
+
+`sudo` works without a password and nothing limits the network: only run code that you trust.
+
+## Tags
+
+- `26.04`: the latest build
+- `26.04-YYYYMMDD`: the build of that day
+
+To always use the same build, use its digest: `ghcr.io/beeznest/gh-ci-runner@sha256:...`.
+
+The images are built for `amd64` only.
+
+## Updates
+
+- Dependabot opens a pull request when the official image of Ubuntu, Node.js or Composer changes. Merging it publishes a
+  new build.
+- The image is also rebuilt every month, for the updates of the packages of Ubuntu that are installed on top.
+
+## Build it yourself
+
+```bash
+podman build -t localhost/gh-ci-runner:26.04 .
+./test.sh
+```
+
+## License
+
+[MIT](LICENSE), for the files of this repository. The software in the image keeps its own licenses.
